@@ -23,7 +23,7 @@ namespace ReactiveMarbles.NuGet.Helpers;
 /// </summary>
 public static class ReferenceLocator
 {
-    private static readonly PackageIdentity _vSWherePackageIdentity = new("VSWhere", new NuGetVersion("2.6.7"));
+    private static readonly PackageIdentity _vSWherePackageIdentity = new("VSWhere", new NuGetVersion("3.1.7"));
 
     private static readonly ConcurrentDictionary<bool, string> _windowsInstallationDirectory = new();
 

@@ -8,63 +8,59 @@ on:
 
 env:
   configuration: Release
-  productNamespacePrefix: "ReactiveMarbles"
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    runs-on: windows-2025
-    outputs:
-      nbgv: ${{ steps.nbgv.outputs.SemVer2 }}
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout
-      uses: actions/checkout@v6.0.2
+      uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
-        lfs: true
 
-    - name: Install .NET 6
-      uses: actions/setup-dotnet@v5.2.0
+    - name: Install .NET
+      uses: actions/setup-dotnet@v6.1.0
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: |
+          10.0.x
+          11.0.x
 
-    # - name: Update VS2019
-    #   shell: powershell
-    #   run: Start-Process -Wait -PassThru -FilePath "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" -ArgumentList "update --passive --norestart --installpath ""C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise"""
-
-    - name: NBGV
-      id: nbgv
-      uses: dotnet/nbgv@master
-      with:
-        setAllVars: true
-
-    - name: NuGet Restore
-      run: dotnet restore
-      working-directory: src
-      
     - name: Build
-      run: dotnet build --configuration=${{ env.configuration }} --verbosity=minimal --no-restore
+      run: dotnet build --configuration ${{ env.configuration }}
       working-directory: src
 
-    - name: Run Unit Tests and Generate Coverage
-      uses: glennawatson/coverlet-msbuild@v2
-      with:
-        project-files: '**/*Tests*.csproj'
-        no-build: true
-        exclude-filter: '[${{env.productNamespacePrefix}}.*.Tests.*]*'
-        include-filter: '[${{env.productNamespacePrefix}}*]*'
-        output-format: cobertura
-        output: '../../artifacts/'
-        configuration: ${{ env.configuration }}
+    - name: Test
+      run: dotnet test --solution ReactiveMarbles.NuGet.Helpers.sln --configuration ${{ env.configuration }} -- --coverage --coverage-output-format cobertura
+      working-directory: src
 
     - name: Pack
-      run: dotnet pack --configuration=${{ env.configuration }} --verbosity=minimal --no-restore
+      run: dotnet pack --configuration ${{ env.configuration }} --no-restore
       working-directory: src
 
     - name: Upload Code Coverage
-      uses: codecov/codecov-action@v6
-      
+      if: matrix.os == 'ubuntu-latest'
+      uses: codecov/codecov-action@v7.1.1
+
     - name: Create NuGet Artifacts
-      uses: actions/upload-artifact@master
+      if: matrix.os == 'ubuntu-latest'
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: nuget
-        path: '**/*.nupkg'
+        path: src/**/*.nupkg
+
+  # The branch rules require a check named "build".
+  build:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - name: Fail if a test job did not pass
+      if: needs.test.result != 'success'
+      run: exit 1
