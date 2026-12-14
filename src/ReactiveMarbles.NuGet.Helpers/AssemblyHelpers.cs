@@ -97,7 +97,7 @@ public static class AssemblyHelpers
         return File.Exists(file) ? file : null;
     }
 
-    private static string? FindClosestVersionDirectory(string basePath, Version version)
+    private static string FindClosestVersionDirectory(string basePath, Version version)
     {
         string? path = null;
         foreach (var folder in new DirectoryInfo(basePath)

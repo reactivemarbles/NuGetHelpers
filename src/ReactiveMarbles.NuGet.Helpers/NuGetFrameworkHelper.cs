@@ -27,7 +27,10 @@ public static class NuGetFrameworkHelper
         _nugetFrameworks = new Dictionary<string, IReadOnlyList<NuGetFramework>>(StringComparer.InvariantCultureIgnoreCase);
         foreach (var property in typeof(FrameworkConstants.CommonFrameworks).GetProperties(BindingFlags.NonPublic | BindingFlags.Static))
         {
-            _nugetFrameworks[property.Name] = [(NuGetFramework)property.GetValue(null)];
+            if (property.GetValue(null) is NuGetFramework commonFramework)
+            {
+                _nugetFrameworks[property.Name] = [commonFramework];
+            }
         }
 
         // Some special cases for .net standard/.net app core since they require the '.' character in the numbers.
@@ -92,6 +95,14 @@ public static class NuGetFrameworkHelper
         _nugetFrameworks["net8.0-android"] = [new NuGetFramework(".NETCoreApp", new Version(8, 0, 0, 0), "android", FrameworkConstants.EmptyVersion)];
         _nugetFrameworks["net8.0-ios"] = [new NuGetFramework(".NETCoreApp", new Version(8, 0, 0, 0), "ios", FrameworkConstants.EmptyVersion)];
 
+        for (var major = 9; major <= 11; major++)
+        {
+            var version = new Version(major, 0, 0, 0);
+            _nugetFrameworks[$"net{major}.0"] = [new NuGetFramework(".NETCoreApp", version)];
+            _nugetFrameworks[$"net{major}.0-android"] = [new NuGetFramework(".NETCoreApp", version, "android", FrameworkConstants.EmptyVersion)];
+            _nugetFrameworks[$"net{major}.0-ios"] = [new NuGetFramework(".NETCoreApp", version, "ios", FrameworkConstants.EmptyVersion)];
+        }
+
         _nugetFrameworks["uap10.0"] = [FrameworkConstants.CommonFrameworks.UAP10, FrameworkConstants.CommonFrameworks.NetStandard20];
         _nugetFrameworks["uap"] = [FrameworkConstants.CommonFrameworks.UAP10, FrameworkConstants.CommonFrameworks.NetStandard20];
         _nugetFrameworks["uap10.0.18362"] = [new NuGetFramework("UAP", new Version(10, 0, 18362, 0)), FrameworkConstants.CommonFrameworks.NetStandard20];
@@ -111,8 +122,8 @@ public static class NuGetFrameworkHelper
     /// Ordered by the priority order.
     /// </summary>
     /// <param name="frameworkName">The name of the framework.</param>
-    /// <returns>The framework.</returns>
-    public static IReadOnlyList<NuGetFramework> ToFrameworks(this string frameworkName)
+    /// <returns>The frameworks, or null if the name is not known.</returns>
+    public static IReadOnlyList<NuGetFramework>? ToFrameworks(this string frameworkName)
     {
         _nugetFrameworks.TryGetValue(frameworkName, out var framework);
 
@@ -140,9 +151,9 @@ public static class NuGetFrameworkHelper
 
         if (framework.Framework.StartsWith(".NETCoreApp", StringComparison.OrdinalIgnoreCase))
         {
-            return framework.Version > new Version(2, 2, 8) ?
-                new[] { new PackageIdentity("Microsoft.NETCore.App.Ref", new NuGetVersion(framework.Version)) } :
-                [new PackageIdentity("Microsoft.NETCore.App", new NuGetVersion(framework.Version))];
+            return framework.Version > new Version(2, 2, 8)
+                ? new[] { new PackageIdentity("Microsoft.NETCore.App.Ref", new NuGetVersion(framework.Version)) }
+                : [new PackageIdentity("Microsoft.NETCore.App", new NuGetVersion(framework.Version))];
         }
 
         if (framework.Framework.StartsWith("Tizen", StringComparison.OrdinalIgnoreCase) && framework.Version == new Version("4.0.0.0"))
@@ -156,7 +167,7 @@ public static class NuGetFrameworkHelper
 
         if (framework.Framework.StartsWith(".NETFramework", StringComparison.OrdinalIgnoreCase))
         {
-            return [new PackageIdentity("Microsoft.NETFramework.ReferenceAssemblies", new NuGetVersion("1.0.0-preview.2"))];
+            return [new PackageIdentity("Microsoft.NETFramework.ReferenceAssemblies", new NuGetVersion("1.0.3"))];
         }
 
         if (framework.Framework.StartsWith("Mono", StringComparison.OrdinalIgnoreCase))

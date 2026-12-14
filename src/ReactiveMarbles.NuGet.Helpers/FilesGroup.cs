@@ -161,21 +161,13 @@ public class FilesGroup
         }
 
         /// <inheritdoc />
-        public bool Equals(DirectoryNode x, DirectoryNode y) => StringComparer.InvariantCultureIgnoreCase.Equals(x?.Name, y?.Name);
+        public bool Equals(DirectoryNode? x, DirectoryNode? y) => StringComparer.InvariantCultureIgnoreCase.Equals(x?.Name, y?.Name);
 
         /// <inheritdoc />
         public int GetHashCode(DirectoryNode obj) => StringComparer.InvariantCultureIgnoreCase.GetHashCode(obj.Name);
 
         /// <inheritdoc />
-        public int CompareTo(DirectoryNode other)
-        {
-            if (ReferenceEquals(this, other))
-            {
-                return 0;
-            }
-
-            return ReferenceEquals(null, other) ? 1 : StringComparer.InvariantCultureIgnoreCase.Compare(this, other);
-        }
+        public int CompareTo(DirectoryNode? other) => StringComparer.InvariantCultureIgnoreCase.Compare(Name, other?.Name);
     }
 
     private class FileNode(string fileName, string fullPath) : IEqualityComparer<FileNode>, IComparable<FileNode>
@@ -185,12 +177,12 @@ public class FilesGroup
         public string FileName { get; } = fileName;
 
         /// <inheritdoc />
-        public bool Equals(FileNode x, FileNode y) => StringComparer.InvariantCultureIgnoreCase.Equals(x?.FullPath, y?.FullPath);
+        public bool Equals(FileNode? x, FileNode? y) => StringComparer.InvariantCultureIgnoreCase.Equals(x?.FullPath, y?.FullPath);
 
         /// <inheritdoc />
         public int GetHashCode(FileNode obj) => StringComparer.InvariantCultureIgnoreCase.GetHashCode(obj.FullPath);
 
         /// <inheritdoc />
-        public int CompareTo(FileNode other) => StringComparer.InvariantCultureIgnoreCase.Compare(FullPath, other?.FullPath);
+        public int CompareTo(FileNode? other) => StringComparer.InvariantCultureIgnoreCase.Compare(FullPath, other?.FullPath);
     }
 }

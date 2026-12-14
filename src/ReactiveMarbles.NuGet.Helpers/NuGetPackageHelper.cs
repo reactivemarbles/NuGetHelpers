@@ -101,8 +101,10 @@ public static class NuGetPackageHelper
         // Use the provided nuget package source, or use nuget.org
         var sourceRepository = new SourceRepository(nugetSource ?? new PackageSource(DefaultNuGetSource), Providers);
 
-        var downloadResource = await sourceRepository.GetResourceAsync<DownloadResource>(token).ConfigureAwait(false);
-        var findPackageResource = await sourceRepository.GetResourceAsync<FindPackageByIdResource>(token).ConfigureAwait(false);
+        var downloadResource = await sourceRepository.GetResourceAsync<DownloadResource>(token).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Could not find a valid package to download.");
+        var findPackageResource = await sourceRepository.GetResourceAsync<FindPackageByIdResource>(token).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Could not search the NuGet source for packages.");
 
         var packages = await Task.WhenAll(libraryIdentities.Select(x => GetBestMatch(x, findPackageResource, token))).ConfigureAwait(false);
 
@@ -159,7 +161,8 @@ public static class NuGetPackageHelper
         // Use the provided nuget package source, or use nuget.org
         var sourceRepository = new SourceRepository(nugetSource ?? new PackageSource(DefaultNuGetSource), Providers);
 
-        var findPackageResource = await sourceRepository.GetResourceAsync<FindPackageByIdResource>(token).ConfigureAwait(false);
+        var findPackageResource = await sourceRepository.GetResourceAsync<FindPackageByIdResource>(token).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Could not search the NuGet source for packages.");
 
         return await GetBestMatch(identity, findPackageResource, token).ConfigureAwait(false);
     }
@@ -290,12 +293,13 @@ public static class NuGetPackageHelper
             var directory = Path.Combine(packageDirectory, packageIdentity.Id, packageIdentity.Version.ToNormalizedString());
 
             // Get all the folders in our lib and build directory of our nuget. These are the general contents we include in our projects.
-            var packageFolderGroup = downloadResourceResult.PackageReader.GetFileGroups(packageFolders, frameworks);
+            var reader = downloadResourceResult.PackageReader ?? throw new InvalidOperationException($"The download of {packageIdentity} has no package reader.");
+            var packageFolderGroup = reader.GetFileGroups(packageFolders, frameworks);
 
             EnsureDirectory(directory);
 
             var folders = packageFolderGroup.Select(
-                x => (x.Folder, files: downloadResourceResult.PackageReader.CopyFiles(
+                x => (x.Folder, files: reader.CopyFiles(
                              directory,
                              x.Files,
                              new PackageFileExtractor(x.Files, XmlDocFileSaveMode.Skip).ExtractPackageFile,
@@ -337,7 +341,8 @@ public static class NuGetPackageHelper
     private static IEnumerable<PackageIdentity> GetDependencyPackages(DownloadResourceResult downloadResults, NuGetFramework framework)
     {
         // Grab the package dependency group that matches is closest to our framework.
-        var highestFramework = downloadResults.PackageReader.GetPackageDependencies()
+        var reader = downloadResults.PackageReader ?? throw new InvalidOperationException("The downloaded package has no package reader.");
+        var highestFramework = reader.GetPackageDependencies()
             .Where(dependency => NuGetFrameworkInRangeComparer.Default.Equals(framework, dependency.TargetFramework))
             .OrderByDescending(dependency => dependency.TargetFramework.Version)
             .FirstOrDefault();

@@ -14,16 +14,17 @@ internal class NuGetFrameworkInRangeComparer : IComparer<NuGetFramework>, IEqual
     public static NuGetFrameworkInRangeComparer Default { get; } = new NuGetFrameworkInRangeComparer();
 
     /// <inheritdoc />
-    public bool Equals(NuGetFramework x, NuGetFramework y) => !NuGetFramework.FrameworkNameComparer.Equals(x, y) ? false : x.Version >= y.Version;
+    public bool Equals(NuGetFramework? x, NuGetFramework? y) =>
+        x is null || y is null ? ReferenceEquals(x, y) : NuGetFramework.FrameworkNameComparer.Equals(x, y) && x.Version >= y.Version;
 
     /// <inheritdoc />
     public int GetHashCode(NuGetFramework obj) => NuGetFramework.FrameworkNameComparer.GetHashCode(obj);
 
     /// <inheritdoc />
-    public int Compare(NuGetFramework x, NuGetFramework y)
+    public int Compare(NuGetFramework? x, NuGetFramework? y)
     {
-        var result = StringComparer.OrdinalIgnoreCase.Compare(x.Framework, y.Framework);
+        var result = StringComparer.OrdinalIgnoreCase.Compare(x?.Framework, y?.Framework);
 
-        return result != 0 ? result : x.Version.CompareTo(y.Version);
+        return result != 0 ? result : Comparer<Version>.Default.Compare(x?.Version, y?.Version);
     }
 }

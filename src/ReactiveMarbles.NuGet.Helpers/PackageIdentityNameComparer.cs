@@ -14,7 +14,7 @@ internal class PackageIdentityNameComparer : IEqualityComparer<PackageIdentity>
     public static PackageIdentityNameComparer Default { get; } = new PackageIdentityNameComparer();
 
     /// <inheritdoc />
-    public bool Equals(PackageIdentity x, PackageIdentity y) => x == y || StringComparer.OrdinalIgnoreCase.Equals(x?.Id, y?.Id);
+    public bool Equals(PackageIdentity? x, PackageIdentity? y) => x == y || StringComparer.OrdinalIgnoreCase.Equals(x?.Id, y?.Id);
 
     /// <inheritdoc />
     public int GetHashCode(PackageIdentity obj) => StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Id);

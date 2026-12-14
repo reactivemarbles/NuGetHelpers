@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Runtime.Serialization;
 
 namespace ReactiveMarbles.NuGet.Helpers;
 
@@ -36,16 +35,6 @@ public class ReferenceLocationNotFoundException : Exception
     /// Initializes a new instance of the <see cref="ReferenceLocationNotFoundException"/> class.
     /// </summary>
     public ReferenceLocationNotFoundException()
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ReferenceLocationNotFoundException"/> class.
-    /// </summary>
-    /// <param name="info">The serialization information.</param>
-    /// <param name="context">The serialization context.</param>
-    protected ReferenceLocationNotFoundException(SerializationInfo info, StreamingContext context)
-        : base(info, context)
     {
     }
 }
